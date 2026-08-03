@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home Expense Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>💰 Home Expense Tracker</h1>
+      <div class="month-selector">
+        <button id="prevMonth" class="btn-nav">◀</button>
+        <span id="currentMonth"></span>
+        <button id="nextMonth" class="btn-nav">▶</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="add-expense">Add Expense</button>
+      <button class="tab" data-tab="targets">Set Targets</button>
+      <button class="tab" data-tab="income">Income</button>
+      <button class="tab" data-tab="yearview">Year View</button>
+      <button class="tab" data-tab="family">Family (Baba/Papa)</button>
+      <button class="tab" data-tab="history">History</button>
+    </nav>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="tab-content active">
+      <div class="summary-cards">
+        <div class="card income-card">
+          <h3>Monthly Income</h3>
+          <span id="summaryIncome">₹0</span>
+        </div>
+        <div class="card expense-card">
+          <h3>Total Expenses</h3>
+          <span id="summaryExpenses">₹0</span>
+        </div>
+        <div class="card target-card">
+          <h3>Total Target</h3>
+          <span id="summaryTarget">₹0</span>
+        </div>
+        <div class="card savings-card">
+          <h3>Savings</h3>
+          <span id="summarySavings">₹0</span>
+        </div>
+      </div>
+
+      <table class="expense-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Type</th>
+            <th>Actual (₹)</th>
+            <th>Target (₹)</th>
+            <th>Remaining (₹)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="dashboardBody"></tbody>
+        <tfoot>
+          <tr class="total-row">
+            <td colspan="2"><strong>TOTAL</strong></td>
+            <td id="totalActual"><strong>0</strong></td>
+            <td id="totalTargetFoot"><strong>0</strong></td>
+            <td id="totalRemaining"><strong>0</strong></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <!-- ADD EXPENSE -->
+    <section id="add-expense" class="tab-content">
+      <div class="form-card">
+        <h2>Quick Add Expense</h2>
+        <form id="expenseForm">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="expCategory" required></select>
+          </div>
+          <div class="form-group">
+            <label>Amount (₹)</label>
+            <input type="number" id="expAmount" required min="0" step="1" placeholder="Enter amount">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Month</label>
+              <select id="expMonth">
+                <option value="1">January</option>
+                <option value="2">February</option>
+                <option value="3">March</option>
+                <option value="4">April</option>
+                <option value="5">May</option>
+                <option value="6">June</option>
+                <option value="7">July</option>
+                <option value="8">August</option>
+                <option value="9">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12">December</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Year</label>
+              <input type="number" id="expYear" min="2020" max="2030">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Note (optional)</label>
+            <input type="text" id="expNote" placeholder="e.g. Holiday expenses, Petrol for bike">
+          </div>
+          <button type="submit" class="btn-primary">Add Expense</button>
+        </form>
+        <div id="expSuccess" class="success-msg hidden">✓ Expense added successfully!</div>
+      </div>
+
+      <div class="recent-entries">
+        <h3>Recent Entries This Month</h3>
+        <div id="recentList"></div>
+      </div>
+    </section>
+
+    <!-- TARGETS -->
+    <section id="targets" class="tab-content">
+      <div class="form-card">
+        <h2>Set Monthly Targets</h2>
+        <p class="form-hint">Edit targets for <strong id="targetMonthLabel"></strong></p>
+        <div id="targetsList"></div>
+        <button id="saveTargets" class="btn-primary">Save All Targets</button>
+        <div id="targetSuccess" class="success-msg hidden">✓ Targets saved!</div>
+      </div>
+    </section>
+
+    <!-- INCOME -->
+    <section id="income" class="tab-content">
+      <div class="form-card">
+        <h2>Monthly Income</h2>
+        <form id="incomeForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Expected Salary (₹)</label>
+              <input type="number" id="incExpected" value="79000">
+            </div>
+            <div class="form-group">
+              <label>Received Salary (₹)</label>
+              <input type="number" id="incReceived" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Handumar (₹)</label>
+              <input type="number" id="incHandumar" value="0">
+            </div>
+            <div class="form-group">
+              <label>Rajnandini (₹)</label>
+              <input type="number" id="incRajnandini" value="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Baba (₹)</label>
+              <input type="number" id="incBaba" value="0">
+            </div>
+            <div class="form-group">
+              <label>Papa (₹)</label>
+              <input type="number" id="incPapa" value="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Papa Money Given (₹)</label>
+              <input type="number" id="incPapaGiven" value="0">
+            </div>
+            <div class="form-group">
+              <label>Notes</label>
+              <input type="text" id="incNotes" placeholder="Monthly notes">
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Save Income</button>
+        </form>
+        <div id="incomeSuccess" class="success-msg hidden">✓ Income saved!</div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="history" class="tab-content">
+      <div class="form-card">
+        <h2>Expense History</h2>
+        <div class="filter-row">
+          <select id="histCategory">
+            <option value="">All Categories</option>
+          </select>
+          <select id="histMonthFilter">
+            <option value="">All Months (This Year)</option>
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+          </select>
+        </div>
+        <table class="expense-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Amount (₹)</th>
+              <th>Note</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+        <div class="history-summary" id="historySummary"></div>
+      </div>
+    </section>
+
+    <!-- YEAR VIEW -->
+    <section id="yearview" class="tab-content">
+      <div class="form-card">
+        <div class="yearview-header">
+          <h2>Year Overview</h2>
+          <div class="year-nav">
+            <button id="prevYear" class="btn-nav">◀</button>
+            <span id="yearLabel">2026</span>
+            <button id="nextYear" class="btn-nav">▶</button>
+          </div>
+        </div>
+        <div class="year-table-wrap">
+          <table class="expense-table year-table" id="yearTable">
+            <thead id="yearHead"></thead>
+            <tbody id="yearBody"></tbody>
+            <tfoot id="yearFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAMILY (BABA/PAPA) -->
+    <section id="family" class="tab-content">
+      <div class="form-card">
+        <h2>Family Money Tracker (Baba & Papa)</h2>
+
+        <!-- Quick Give Money -->
+        <div class="give-money-section">
+          <h3>Give Money</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>To</label>
+              <select id="giveTo">
+                <option value="baba">Baba</option>
+                <option value="papa">Papa</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Amount (₹)</label>
+              <input type="number" id="giveAmount" min="0" placeholder="Enter amount">
+            </div>
+            <div class="form-group" style="align-self:end">
+              <button id="giveMoneyBtn" class="btn-primary">Give Money</button>
+            </div>
+          </div>
+          <div id="giveSuccess" class="success-msg hidden">✓ Money recorded!</div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="summary-cards">
+          <div class="card" style="background:linear-gradient(135deg,#4a148c,#6a1b9a)">
+            <h3>Total Given to Baba</h3>
+            <span id="totalBaba">₹0</span>
+          </div>
+          <div class="card" style="background:linear-gradient(135deg,#1b5e20,#2e7d32)">
+            <h3>Total Given to Papa</h3>
+            <span id="totalPapa">₹0</span>
+          </div>
+          <div class="card" style="background:linear-gradient(135deg,#e65100,#f57c00)">
+            <h3>Papa Money Given Back</h3>
+            <span id="totalPapaGiven">₹0</span>
+          </div>
+        </div>
+
+        <!-- Savings vs Baba+Papa Comparison -->
+        <div class="comparison-section">
+          <h3>Savings Check: Baba + Papa - Papa Given Back = Total Savings?</h3>
+          <table class="expense-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Baba (₹)</th>
+                <th>Papa (₹)</th>
+                <th>Papa Given Back (₹)</th>
+                <th>Net (B+P-PG)</th>
+                <th>Total Savings</th>
+                <th>Match?</th>
+              </tr>
+            </thead>
+            <tbody id="familyBody"></tbody>
+            <tfoot>
+              <tr class="total-row">
+                <td><strong>YEAR TOTAL</strong></td>
+                <td id="familyBabaTotal"><strong>0</strong></td>
+                <td id="familyPapaTotal"><strong>0</strong></td>
+                <td id="familyPapaGivenTotal"><strong>0</strong></td>
+                <td id="familyNetTotal"><strong>0</strong></td>
+                <td id="familySavingsTotal"><strong>0</strong></td>
+                <td id="familyMatchTotal"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
