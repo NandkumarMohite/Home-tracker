@@ -63,6 +63,9 @@ function setupTabs() {
       tab.classList.add('active');
       document.getElementById(tab.dataset.tab).classList.add('active');
 
+      // Keep selected tab visible inside horizontal scroll on smaller devices.
+      tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+
       if (tab.dataset.tab === 'add-expense') loadRecentEntries();
       if (tab.dataset.tab === 'targets') loadTargets();
       if (tab.dataset.tab === 'income') loadIncome();
@@ -128,12 +131,12 @@ async function loadDashboard() {
     const remainClass = remaining < 0 ? 'amount-negative' : 'amount-positive';
 
     tbody.innerHTML += `<tr>
-      <td>${row.category.name}</td>
-      <td style="color:#888;font-size:0.8rem">${row.category.type}</td>
-      <td>₹${row.actual.toLocaleString()}</td>
-      <td>₹${row.target.toLocaleString()}</td>
-      <td class="${remainClass}">₹${remaining.toLocaleString()}</td>
-      <td>${status}</td>
+      <td data-label="Category">${row.category.name}</td>
+      <td data-label="Type" style="color:#888;font-size:0.8rem">${row.category.type}</td>
+      <td data-label="Actual (₹)">₹${row.actual.toLocaleString()}</td>
+      <td data-label="Target (₹)">₹${row.target.toLocaleString()}</td>
+      <td data-label="Remaining (₹)" class="${remainClass}">₹${remaining.toLocaleString()}</td>
+      <td data-label="Status">${status}</td>
     </tr>`;
   });
 
@@ -300,11 +303,11 @@ async function loadHistory() {
   }
   tbody.innerHTML = expenses.map(exp => `
     <tr>
-      <td>${new Date(exp.date).toLocaleDateString()}</td>
-      <td>${exp.category?.name || 'Unknown'}</td>
-      <td>₹${exp.amount.toLocaleString()}</td>
-      <td style="color:#888">${exp.note || '—'}</td>
-      <td><button class="btn-danger" onclick="deleteExpense('${exp._id}')">Delete</button></td>
+      <td data-label="Date">${new Date(exp.date).toLocaleDateString()}</td>
+      <td data-label="Category">${exp.category?.name || 'Unknown'}</td>
+      <td data-label="Amount (₹)">₹${exp.amount.toLocaleString()}</td>
+      <td data-label="Note" style="color:#888">${exp.note || '—'}</td>
+      <td data-label="Action"><button class="btn-danger" onclick="deleteExpense('${exp._id}')">Delete</button></td>
     </tr>
   `).join('');
 
@@ -415,13 +418,13 @@ async function loadFamily() {
     totalNet += net;
     totalSavings += savings;
     return `<tr>
-      <td>${MONTHS[inc.month - 1]} ${inc.year}</td>
-      <td>${baba > 0 ? '₹' + baba.toLocaleString() : '—'}</td>
-      <td>${papa > 0 ? '₹' + papa.toLocaleString() : '—'}</td>
-      <td>${papaGiven > 0 ? '₹' + papaGiven.toLocaleString() : '—'}</td>
-      <td>₹${net.toLocaleString()}</td>
-      <td>₹${savings.toLocaleString()}</td>
-      <td>${match ? '<span class="status-ok">✓ Yes</span>' : `<span class="status-warn">✗ ${(net - savings) > 0 ? '+' : ''}₹${(net - savings).toLocaleString()}</span>`}</td>
+      <td data-label="Month">${MONTHS[inc.month - 1]} ${inc.year}</td>
+      <td data-label="Baba (₹)">${baba > 0 ? '₹' + baba.toLocaleString() : '—'}</td>
+      <td data-label="Papa (₹)">${papa > 0 ? '₹' + papa.toLocaleString() : '—'}</td>
+      <td data-label="Papa Given Back (₹)">${papaGiven > 0 ? '₹' + papaGiven.toLocaleString() : '—'}</td>
+      <td data-label="Net (B+P-PG)">₹${net.toLocaleString()}</td>
+      <td data-label="Total Savings">₹${savings.toLocaleString()}</td>
+      <td data-label="Match?">${match ? '<span class="status-ok">✓ Yes</span>' : `<span class="status-warn">✗ ${(net - savings) > 0 ? '+' : ''}₹${(net - savings).toLocaleString()}</span>`}</td>
     </tr>`;
   });
 
