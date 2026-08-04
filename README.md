@@ -34,6 +34,52 @@ Open http://localhost:3000
 npm run dev
 ```
 
+## Docker
+
+Start the app locally with Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+If you want to seed the database first:
+
+```bash
+docker compose run app npm run seed
+```
+
+Then open http://localhost:3000 in your browser.
+
+If you already have Docker running and only need to start the services:
+
+```bash
+docker compose up
+```
+
+## Push to Docker Registry
+
+1. Build the image with Compose:
+
+```bash
+docker compose build
+```
+
+2. Tag the image for your registry:
+
+```bash
+docker tag home-expense-tracker:latest your-dockerhub-username/home-expense-tracker:latest
+```
+
+3. Push it to Docker Hub or another registry:
+
+```bash
+docker push your-dockerhub-username/home-expense-tracker:latest
+```
+
+Replace `your-dockerhub-username` with your actual registry namespace.
+
+If you want to push to a different registry, use its full repository name, for example `ghcr.io/username/home-expense-tracker:latest`.
+
 ## Categories (pre-loaded)
 - Rent, EMI, Recharge (Mobile/Internet) — Fixed
 - Gym Fees, GYM Protein, Gym Diest, Diet (Food & Nutrition), Petrol, Traveling (Raj), Netflix OTT — Variable
