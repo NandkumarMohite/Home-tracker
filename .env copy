@@ -1,0 +1,4 @@
+MONGODB_USERNAME="nbmohite88_db_user"
+MONGODB_PASSWORD="FHeCkxf9wXN63qcw"
+MONGODB_URI=mongodb+srv://nbmohite88_db_user:FHeCkxf9wXN63qcw@nandkumarmohitehomeexpe.hjl4cqm.mongodb.net/home-expense-tracker
+PORT=3000
