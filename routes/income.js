@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Income = require('../models/Income');
+const requireEditAccess = require('../middleware/requireEditAccess');
 
 router.get('/', async (req, res) => {
   try {
@@ -15,7 +16,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireEditAccess, async (req, res) => {
   try {
     const { month, year, ...data } = req.body;
     const now = new Date();

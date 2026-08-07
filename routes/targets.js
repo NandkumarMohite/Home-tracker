@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Target = require('../models/Target');
+const requireEditAccess = require('../middleware/requireEditAccess');
 
 router.get('/', async (req, res) => {
   try {
@@ -15,7 +16,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireEditAccess, async (req, res) => {
   try {
     const { category, amount, month, year } = req.body;
     if (!category || amount === undefined || !month || !year) {
@@ -34,7 +35,7 @@ router.post('/', async (req, res) => {
 });
 
 // Bulk update targets
-router.post('/bulk', async (req, res) => {
+router.post('/bulk', requireEditAccess, async (req, res) => {
   try {
     const { targets, month, year } = req.body;
     const results = [];

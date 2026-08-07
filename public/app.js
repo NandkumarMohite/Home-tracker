@@ -4,20 +4,25 @@ let currentMonth = new Date().getMonth() + 1;
 let currentYear = new Date().getFullYear();
 let viewYear = new Date().getFullYear();
 let categories = [];
+let editAccessToken = sessionStorage.getItem('editAccessToken') || '';
+let isEditUnlocked = false;
 
 // Init
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   updateMonthDisplay();
-  loadCategories();
-  loadDashboard();
   setupTabs();
   setupNavigation();
+  setupEditAccess();
   setupExpenseForm();
   setupTargets();
   setupIncomeForm();
   setupHistory();
   setupYearView();
   setupFamily();
+
+  await refreshEditAccessStatus();
+  loadCategories();
+  loadDashboard();
 });
 
 function updateMonthDisplay() {
@@ -58,32 +63,150 @@ function refreshAll() {
 function setupTabs() {
   document.querySelectorAll('.tab').forEach(tab => {
     tab.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      tab.classList.add('active');
-      document.getElementById(tab.dataset.tab).classList.add('active');
-
-      // Keep selected tab visible inside horizontal scroll on smaller devices.
-      tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-
-      if (tab.dataset.tab === 'add-expense') loadRecentEntries();
-      if (tab.dataset.tab === 'targets') loadTargets();
-      if (tab.dataset.tab === 'income') loadIncome();
-      if (tab.dataset.tab === 'history') loadHistory();
-      if (tab.dataset.tab === 'yearview') loadYearView();
-      if (tab.dataset.tab === 'family') loadFamily();
+      activateTab(tab.dataset.tab);
     });
   });
 }
 
+function activateTab(tabId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+  const selectedTab = document.querySelector(`.tab[data-tab="${tabId}"]`);
+  if (selectedTab) {
+    selectedTab.classList.add('active');
+    selectedTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+
+  const selectedContent = document.getElementById(tabId);
+  if (selectedContent) selectedContent.classList.add('active');
+
+  if (tabId === 'add-expense') loadRecentEntries();
+  if (tabId === 'targets') loadTargets();
+  if (tabId === 'income') loadIncome();
+  if (tabId === 'history') loadHistory();
+  if (tabId === 'yearview') loadYearView();
+  if (tabId === 'family') loadFamily();
+}
+
 // API helpers
 async function api(url, options = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(options.headers || {})
+  };
+  if (editAccessToken) {
+    headers['x-edit-token'] = editAccessToken;
+  }
+
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     ...options,
     body: options.body ? JSON.stringify(options.body) : undefined
   });
-  return res.json();
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || 'Request failed');
+  }
+  return data;
+}
+
+function canEditOrPrompt() {
+  if (isEditUnlocked) return true;
+  showEditAccessMessage('Editing is locked. Enter key in Edit Access tab.', true);
+  activateTab('edit-access');
+  return false;
+}
+
+function updateEditProtectedUi() {
+  document.querySelectorAll('.edit-protected, .btn-danger').forEach(el => {
+    el.disabled = !isEditUnlocked;
+  });
+
+  const state = document.getElementById('editAccessState');
+  if (state) {
+    state.textContent = isEditUnlocked ? 'Unlocked' : 'Locked';
+    state.classList.toggle('lock-state-unlocked', isEditUnlocked);
+    state.classList.toggle('lock-state-locked', !isEditUnlocked);
+  }
+
+  const lockBtn = document.getElementById('lockEditingBtn');
+  if (lockBtn) lockBtn.disabled = !isEditUnlocked;
+}
+
+function showEditAccessMessage(message, isError = false) {
+  const msg = document.getElementById('editAccessMsg');
+  if (!msg) return;
+  msg.classList.remove('hidden');
+  msg.textContent = message;
+  msg.classList.toggle('error-msg', isError);
+}
+
+async function refreshEditAccessStatus() {
+  if (!editAccessToken) {
+    isEditUnlocked = false;
+    updateEditProtectedUi();
+    return;
+  }
+
+  try {
+    const status = await api('/api/edit-access/status');
+    isEditUnlocked = Boolean(status.allowed);
+    if (!isEditUnlocked) {
+      editAccessToken = '';
+      sessionStorage.removeItem('editAccessToken');
+    }
+  } catch (err) {
+    isEditUnlocked = false;
+    editAccessToken = '';
+    sessionStorage.removeItem('editAccessToken');
+  }
+  updateEditProtectedUi();
+}
+
+function setupEditAccess() {
+  const form = document.getElementById('editAccessForm');
+  const keyInput = document.getElementById('editKeyInput');
+  const lockBtn = document.getElementById('lockEditingBtn');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const key = keyInput.value.trim();
+    if (!key) return;
+
+    try {
+      const result = await api('/api/edit-access/unlock', {
+        method: 'POST',
+        body: { key }
+      });
+      editAccessToken = result.token;
+      sessionStorage.setItem('editAccessToken', editAccessToken);
+      isEditUnlocked = true;
+      updateEditProtectedUi();
+      showEditAccessMessage('Editing unlocked for this browser session.');
+      keyInput.value = '';
+    } catch (err) {
+      isEditUnlocked = false;
+      showEditAccessMessage(err.message || 'Invalid key', true);
+    }
+  });
+
+  lockBtn.addEventListener('click', async () => {
+    try {
+      if (editAccessToken) {
+        await api('/api/edit-access/lock', { method: 'POST' });
+      }
+    } catch (err) {
+      // Locking locally is enough even if API call fails.
+    }
+
+    editAccessToken = '';
+    sessionStorage.removeItem('editAccessToken');
+    isEditUnlocked = false;
+    updateEditProtectedUi();
+    showEditAccessMessage('Editing locked.');
+  });
 }
 
 // Categories
@@ -166,17 +289,22 @@ function setupExpenseForm() {
     const year = parseInt(document.getElementById('expYear').value);
 
     if (!category || !amount) return;
+    if (!canEditOrPrompt()) return;
 
-    await api('/api/expenses', {
-      method: 'POST',
-      body: { category, amount, month, year, note }
-    });
+    try {
+      await api('/api/expenses', {
+        method: 'POST',
+        body: { category, amount, month, year, note }
+      });
 
-    document.getElementById('expAmount').value = '';
-    document.getElementById('expNote').value = '';
-    showSuccess('expSuccess');
-    loadDashboard();
-    loadRecentEntries();
+      document.getElementById('expAmount').value = '';
+      document.getElementById('expNote').value = '';
+      showSuccess('expSuccess');
+      loadDashboard();
+      loadRecentEntries();
+    } catch (err) {
+      showEditAccessMessage(err.message || 'Unable to add expense', true);
+    }
   });
 }
 
@@ -218,42 +346,54 @@ async function loadTargets() {
 }
 
 async function saveTargets() {
+  if (!canEditOrPrompt()) return;
+
   const inputs = document.querySelectorAll('#targetsList input');
   const targets = [];
   inputs.forEach(input => {
     targets.push({ category: input.dataset.cat, amount: input.value || 0 });
   });
 
-  await api('/api/targets/bulk', {
-    method: 'POST',
-    body: { targets, month: currentMonth, year: currentYear }
-  });
+  try {
+    await api('/api/targets/bulk', {
+      method: 'POST',
+      body: { targets, month: currentMonth, year: currentYear }
+    });
 
-  showSuccess('targetSuccess');
-  loadDashboard();
+    showSuccess('targetSuccess');
+    loadDashboard();
+  } catch (err) {
+    showEditAccessMessage(err.message || 'Unable to save targets', true);
+  }
 }
 
 // Income
 function setupIncomeForm() {
   document.getElementById('incomeForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await api('/api/income', {
-      method: 'POST',
-      body: {
-        month: currentMonth,
-        year: currentYear,
-        expectedSalary: document.getElementById('incExpected').value,
-        receivedSalary: document.getElementById('incReceived').value,
-        handumar: document.getElementById('incHandumar').value,
-        rajnandini: document.getElementById('incRajnandini').value,
-        baba: document.getElementById('incBaba').value,
-        papa: document.getElementById('incPapa').value,
-        papaMoneyGiven: document.getElementById('incPapaGiven').value,
-        notes: document.getElementById('incNotes').value
-      }
-    });
-    showSuccess('incomeSuccess');
-    loadDashboard();
+    if (!canEditOrPrompt()) return;
+
+    try {
+      await api('/api/income', {
+        method: 'POST',
+        body: {
+          month: currentMonth,
+          year: currentYear,
+          expectedSalary: document.getElementById('incExpected').value,
+          receivedSalary: document.getElementById('incReceived').value,
+          handumar: document.getElementById('incHandumar').value,
+          rajnandini: document.getElementById('incRajnandini').value,
+          baba: document.getElementById('incBaba').value,
+          papa: document.getElementById('incPapa').value,
+          papaMoneyGiven: document.getElementById('incPapaGiven').value,
+          notes: document.getElementById('incNotes').value
+        }
+      });
+      showSuccess('incomeSuccess');
+      loadDashboard();
+    } catch (err) {
+      showEditAccessMessage(err.message || 'Unable to save income', true);
+    }
   });
 }
 
@@ -307,22 +447,29 @@ async function loadHistory() {
       <td data-label="Category">${exp.category?.name || 'Unknown'}</td>
       <td data-label="Amount (₹)">₹${exp.amount.toLocaleString()}</td>
       <td data-label="Note" style="color:#888">${exp.note || '—'}</td>
-      <td data-label="Action"><button class="btn-danger" onclick="deleteExpense('${exp._id}')">Delete</button></td>
+      <td data-label="Action"><button class="btn-danger" onclick="deleteExpense('${exp._id}')" ${isEditUnlocked ? '' : 'disabled'}>Delete</button></td>
     </tr>
   `).join('');
 
   const total = expenses.reduce((sum, e) => sum + e.amount, 0);
   document.getElementById('historySummary').innerHTML = 
     `<strong>${expenses.length}</strong> entries | Total: <strong>₹${total.toLocaleString()}</strong>`;
+  updateEditProtectedUi();
 }
 
 async function deleteExpense(id) {
   if (!confirm('Delete this expense?')) return;
-  await api(`/api/expenses/${id}`, { method: 'DELETE' });
-  loadHistory();
-  loadDashboard();
-  loadRecentEntries();
-  loadYearView();
+  if (!canEditOrPrompt()) return;
+
+  try {
+    await api(`/api/expenses/${id}`, { method: 'DELETE' });
+    loadHistory();
+    loadDashboard();
+    loadRecentEntries();
+    loadYearView();
+  } catch (err) {
+    showEditAccessMessage(err.message || 'Unable to delete expense', true);
+  }
 }
 
 // Year View
@@ -449,28 +596,33 @@ function setupFamily() {
     const to = document.getElementById('giveTo').value;
     const amount = parseInt(document.getElementById('giveAmount').value);
     if (!amount || amount <= 0) return;
+    if (!canEditOrPrompt()) return;
 
-    // Get current month's income record or create one
-    const existing = await api(`/api/income?month=${currentMonth}&year=${currentYear}`);
-    const body = { month: currentMonth, year: currentYear };
-    if (existing.length > 0) {
-      const inc = existing[0];
-      body.expectedSalary = inc.expectedSalary;
-      body.receivedSalary = inc.receivedSalary;
-      body.handumar = inc.handumar;
-      body.rajnandini = inc.rajnandini;
-      body.baba = inc.baba || 0;
-      body.papa = inc.papa || 0;
-      body.papaMoneyGiven = inc.papaMoneyGiven || 0;
-      body.notes = inc.notes;
+    try {
+      // Get current month's income record or create one
+      const existing = await api(`/api/income?month=${currentMonth}&year=${currentYear}`);
+      const body = { month: currentMonth, year: currentYear };
+      if (existing.length > 0) {
+        const inc = existing[0];
+        body.expectedSalary = inc.expectedSalary;
+        body.receivedSalary = inc.receivedSalary;
+        body.handumar = inc.handumar;
+        body.rajnandini = inc.rajnandini;
+        body.baba = inc.baba || 0;
+        body.papa = inc.papa || 0;
+        body.papaMoneyGiven = inc.papaMoneyGiven || 0;
+        body.notes = inc.notes;
+      }
+      body[to] = (body[to] || 0) + amount;
+
+      await api('/api/income', { method: 'POST', body });
+      document.getElementById('giveAmount').value = '';
+      showSuccess('giveSuccess');
+      loadFamily();
+      loadDashboard();
+    } catch (err) {
+      showEditAccessMessage(err.message || 'Unable to record family money', true);
     }
-    body[to] = (body[to] || 0) + amount;
-
-    await api('/api/income', { method: 'POST', body });
-    document.getElementById('giveAmount').value = '';
-    showSuccess('giveSuccess');
-    loadFamily();
-    loadDashboard();
   });
 }
 

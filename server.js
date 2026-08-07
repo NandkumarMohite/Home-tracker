@@ -16,6 +16,7 @@ app.use('/api/categories', require('./routes/categories'));
 app.use('/api/expenses', require('./routes/expenses'));
 app.use('/api/targets', require('./routes/targets'));
 app.use('/api/income', require('./routes/income'));
+app.use('/api/edit-access', require('./routes/editAccess'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/yearview', require('./routes/yearview'));
 

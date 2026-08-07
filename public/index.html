@@ -18,6 +18,7 @@
     </header>
 
     <nav class="tabs">
+      <button class="tab" data-tab="edit-access">Edit Access</button>
       <button class="tab active" data-tab="dashboard">Dashboard</button>
       <button class="tab" data-tab="add-expense">Add Expense</button>
       <button class="tab" data-tab="targets">Set Targets</button>
@@ -26,6 +27,26 @@
       <button class="tab" data-tab="family">Family (Baba/Papa)</button>
       <button class="tab" data-tab="history">History</button>
     </nav>
+
+    <!-- EDIT ACCESS -->
+    <section id="edit-access" class="tab-content">
+      <div class="form-card">
+        <h2>Editing Lock</h2>
+        <p class="form-hint">Enter edit key to unlock add/update/delete actions in this browser session.</p>
+        <div id="editAccessState" class="lock-state lock-state-locked">Locked</div>
+        <form id="editAccessForm">
+          <div class="form-group">
+            <label>Edit Key</label>
+            <input type="password" id="editKeyInput" placeholder="Enter key to unlock editing" autocomplete="off" required>
+          </div>
+          <div class="lock-actions">
+            <button type="submit" class="btn-primary">Unlock Editing</button>
+            <button type="button" id="lockEditingBtn" class="btn-nav">Lock Editing</button>
+          </div>
+        </form>
+        <div id="editAccessMsg" class="success-msg hidden"></div>
+      </div>
+    </section>
 
     <!-- DASHBOARD -->
     <section id="dashboard" class="tab-content active">
@@ -114,7 +135,7 @@
             <label>Note (optional)</label>
             <input type="text" id="expNote" placeholder="e.g. Holiday expenses, Petrol for bike">
           </div>
-          <button type="submit" class="btn-primary">Add Expense</button>
+          <button type="submit" class="btn-primary edit-protected">Add Expense</button>
         </form>
         <div id="expSuccess" class="success-msg hidden">✓ Expense added successfully!</div>
       </div>
@@ -131,7 +152,7 @@
         <h2>Set Monthly Targets</h2>
         <p class="form-hint">Edit targets for <strong id="targetMonthLabel"></strong></p>
         <div id="targetsList"></div>
-        <button id="saveTargets" class="btn-primary">Save All Targets</button>
+        <button id="saveTargets" class="btn-primary edit-protected">Save All Targets</button>
         <div id="targetSuccess" class="success-msg hidden">✓ Targets saved!</div>
       </div>
     </section>
@@ -181,7 +202,7 @@
               <input type="text" id="incNotes" placeholder="Monthly notes">
             </div>
           </div>
-          <button type="submit" class="btn-primary">Save Income</button>
+          <button type="submit" class="btn-primary edit-protected">Save Income</button>
         </form>
         <div id="incomeSuccess" class="success-msg hidden">✓ Income saved!</div>
       </div>
@@ -271,7 +292,7 @@
               <input type="number" id="giveAmount" min="0" placeholder="Enter amount">
             </div>
             <div class="form-group" style="align-self:end">
-              <button id="giveMoneyBtn" class="btn-primary">Give Money</button>
+              <button id="giveMoneyBtn" class="btn-primary edit-protected">Give Money</button>
             </div>
           </div>
           <div id="giveSuccess" class="success-msg hidden">✓ Money recorded!</div>

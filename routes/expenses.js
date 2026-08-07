@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Expense = require('../models/Expense');
+const requireEditAccess = require('../middleware/requireEditAccess');
 
 router.get('/', async (req, res) => {
   try {
@@ -16,7 +17,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireEditAccess, async (req, res) => {
   try {
     const { category, amount, month, year, note } = req.body;
     if (!category || amount === undefined) return res.status(400).json({ error: 'Category and amount required' });
@@ -36,7 +37,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireEditAccess, async (req, res) => {
   try {
     const expense = await Expense.findByIdAndUpdate(req.params.id, req.body, { new: true }).populate('category');
     res.json(expense);
@@ -45,7 +46,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireEditAccess, async (req, res) => {
   try {
     await Expense.findByIdAndDelete(req.params.id);
     res.json({ message: 'Deleted' });

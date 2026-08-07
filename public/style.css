@@ -709,6 +709,46 @@ header h1 {
   background: linear-gradient(140deg, #c65151, #ab3c3c);
 }
 
+.lock-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.lock-state {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.lock-state-locked {
+  color: #fff;
+  background: linear-gradient(140deg, #c65151, #ab3c3c);
+}
+
+.lock-state-unlocked {
+  color: #fff;
+  background: linear-gradient(140deg, #278f74, #1f7a8f);
+}
+
+.error-msg {
+  background: rgba(191, 63, 63, 0.18);
+  border: 1px solid rgba(191, 63, 63, 0.55);
+  color: #8d1f1f;
+}
+
+button:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  transform: none !important;
+  filter: none !important;
+}
+
 .history-summary,
 .give-money-section {
   background: rgba(253, 249, 242, 0.88);
@@ -850,6 +890,11 @@ header h1 {
 
   .history-summary {
     font-size: 0.85rem;
+  }
+
+  .lock-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
