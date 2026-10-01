@@ -140,6 +140,36 @@
         <div id="expSuccess" class="success-msg hidden">✓ Expense added successfully!</div>
       </div>
 
+      <div class="form-card">
+        <h2>Add Category</h2>
+        <form id="categoryForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="categoryName">Category name</label>
+              <input type="text" id="categoryName" placeholder="e.g. Mine Home EMI" maxlength="80" required>
+            </div>
+            <div class="form-group">
+              <label for="categoryType">Type</label>
+              <select id="categoryType" required>
+                <option value="Fixed Expense">Fixed Expense</option>
+                <option value="Variable Expense">Variable Expense</option>
+                <option value="Home Purchase">Home Purchase</option>
+                <option value="Dinner">Dinner</option>
+                <option value="DX">DX</option>
+                <option value="Long Travel">Long Travel</option>
+                <option value="Buffer">Buffer</option>
+                <option value="New Shop">New Shop</option>
+                <option value="Savings/Buffer">Savings/Buffer</option>
+                <option value="Random">Random</option>
+                <option value="Income">Income</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary edit-protected">Add Category</button>
+        </form>
+        <div id="categoryMessage" class="success-msg hidden" role="status"></div>
+      </div>
+
       <div class="recent-entries">
         <h3>Recent Entries This Month</h3>
         <div id="recentList"></div>

@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupNavigation();
   setupEditAccess();
   setupExpenseForm();
+  setupCategoryForm();
   setupTargets();
   setupIncomeForm();
   setupHistory();
@@ -119,6 +120,12 @@ function canEditOrPrompt() {
   return false;
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
 function updateEditProtectedUi() {
   document.querySelectorAll('.edit-protected, .btn-danger').forEach(el => {
     el.disabled = !isEditUnlocked;
@@ -218,11 +225,42 @@ async function loadCategories() {
 function populateCategoryDropdowns() {
   const expSelect = document.getElementById('expCategory');
   const histSelect = document.getElementById('histCategory');
-  expSelect.innerHTML = '<option value="">-- Select Category --</option>';
-  histSelect.innerHTML = '<option value="">All Categories</option>';
+  const selectedCategory = expSelect.value;
+  const selectedHistoryCategory = histSelect.value;
+  expSelect.replaceChildren(new Option('-- Select Category --', ''));
+  histSelect.replaceChildren(new Option('All Categories', ''));
   categories.forEach(cat => {
-    expSelect.innerHTML += `<option value="${cat._id}">${cat.name} (${cat.type})</option>`;
-    histSelect.innerHTML += `<option value="${cat._id}">${cat.name}</option>`;
+    expSelect.add(new Option(`${cat.name} (${cat.type})`, cat._id));
+    histSelect.add(new Option(cat.name, cat._id));
+  });
+  expSelect.value = selectedCategory || '';
+  histSelect.value = selectedHistoryCategory || '';
+}
+
+function setupCategoryForm() {
+  document.getElementById('categoryForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!canEditOrPrompt()) return;
+
+    const name = document.getElementById('categoryName').value.trim();
+    const type = document.getElementById('categoryType').value;
+    if (!name) return;
+
+    const message = document.getElementById('categoryMessage');
+    try {
+      const category = await api('/api/categories', { method: 'POST', body: { name, type } });
+      await loadCategories();
+      document.getElementById('expCategory').value = category._id;
+      document.getElementById('categoryForm').reset();
+      message.textContent = `${category.name} added. You can now add an expense for it.`;
+      message.classList.remove('hidden', 'error-msg');
+      loadDashboard();
+      if (document.getElementById('targets').classList.contains('active')) loadTargets();
+    } catch (err) {
+      message.textContent = err.message || 'Unable to add category';
+      message.classList.remove('hidden');
+      message.classList.add('error-msg');
+    }
   });
 }
 
@@ -254,7 +292,7 @@ async function loadDashboard() {
     const remainClass = remaining < 0 ? 'amount-negative' : 'amount-positive';
 
     tbody.innerHTML += `<tr>
-      <td data-label="Category">${row.category.name}</td>
+      <td data-label="Category">${escapeHtml(row.category.name)}</td>
       <td data-label="Type" style="color:#888;font-size:0.8rem">${row.category.type}</td>
       <td data-label="Actual (₹)">₹${row.actual.toLocaleString()}</td>
       <td data-label="Target (₹)">₹${row.target.toLocaleString()}</td>
@@ -318,7 +356,7 @@ async function loadRecentEntries() {
   container.innerHTML = expenses.slice(0, 15).map(exp => `
     <div class="recent-item">
       <div>
-        <div class="cat-name">${exp.category?.name || 'Unknown'}</div>
+        <div class="cat-name">${escapeHtml(exp.category?.name || 'Unknown')}</div>
         <div class="note">${exp.note || ''} • ${new Date(exp.date).toLocaleDateString()}</div>
       </div>
       <div class="amount">₹${exp.amount.toLocaleString()}</div>
@@ -339,7 +377,7 @@ async function loadTargets() {
   const container = document.getElementById('targetsList');
   container.innerHTML = categories.map(cat => `
     <div class="target-row">
-      <label>${cat.name}</label>
+      <label>${escapeHtml(cat.name)}</label>
       <input type="number" data-cat="${cat._id}" value="${targetMap[cat._id] || 0}" min="0">
     </div>
   `).join('');
@@ -444,7 +482,7 @@ async function loadHistory() {
   tbody.innerHTML = expenses.map(exp => `
     <tr>
       <td data-label="Date">${new Date(exp.date).toLocaleDateString()}</td>
-      <td data-label="Category">${exp.category?.name || 'Unknown'}</td>
+      <td data-label="Category">${escapeHtml(exp.category?.name || 'Unknown')}</td>
       <td data-label="Amount (₹)">₹${exp.amount.toLocaleString()}</td>
       <td data-label="Note" style="color:#888">${exp.note || '—'}</td>
       <td data-label="Action"><button class="btn-danger" onclick="deleteExpense('${exp._id}')" ${isEditUnlocked ? '' : 'disabled'}>Delete</button></td>
@@ -505,7 +543,7 @@ async function loadYearView() {
   tbody.innerHTML = data.rows.map(row => {
     const currentTarget = row.months[thisMonth || currentMonth]?.target || 0;
     return `<tr>
-      <td>${row.category.name}</td>
+      <td>${escapeHtml(row.category.name)}</td>
       ${MONTHS.map((_, i) => {
         const m = i + 1;
         const val = row.months[m]?.actual || 0;

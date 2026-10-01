@@ -15,7 +15,7 @@ router.get('/', async (req, res) => {
 router.post('/', requireEditAccess, async (req, res) => {
   try {
     const { name, type } = req.body;
-    if (!name || !type) return res.status(400).json({ error: 'Name and type required' });
+    if (typeof name !== 'string' || !name.trim() || !type) return res.status(400).json({ error: 'Name and type required' });
     const category = await Category.create({ name: name.trim(), type });
     res.status(201).json(category);
   } catch (err) {
